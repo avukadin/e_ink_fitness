@@ -398,7 +398,7 @@ private fun DeleteRideConfirmationSheet(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = "Delete this ride?", fontSize = 22.sp)
+            Text(text = "Delete this ride?", fontSize = 28.sp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
