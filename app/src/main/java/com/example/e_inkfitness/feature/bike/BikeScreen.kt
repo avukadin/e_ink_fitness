@@ -15,13 +15,17 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -31,6 +35,10 @@ import androidx.compose.ui.unit.sp
 import com.example.e_inkfitness.core.model.Units
 import com.example.e_inkfitness.core.sensor.GpsState
 import com.example.e_inkfitness.core.tools.UnitConversion
+import com.mudita.mmd.components.bottom_sheet.ModalBottomSheetMMD
+import com.mudita.mmd.components.bottom_sheet.rememberModalBottomSheetMMDState
+import com.mudita.mmd.components.buttons.ButtonMMD
+import com.mudita.mmd.components.buttons.OutlinedButtonMMD
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.divider.VerticalDividerMMD
 import com.mudita.mmd.components.snackbar.SnackbarDurationMMD
@@ -47,11 +55,14 @@ interface ButtonClickCallbacks {
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BikeScreen(
     uiState: BikeUiState,
     buttonClickCallbacks: ButtonClickCallbacks
 ) {
+
+    var showStopConfirmation by remember { mutableStateOf(false) }
 
     val speed = UnitConversion.convertSpeed(
         uiState.metrics.speed,
@@ -222,6 +233,13 @@ fun BikeScreen(
                     Controls(
                         activityState = uiState.activityState,
                         buttonClickCallbacks = buttonClickCallbacks,
+                        onStopRequested = {
+                            if (uiState.activityState == ActivityState.STOPPED) {
+                                buttonClickCallbacks.onStop()
+                            } else {
+                                showStopConfirmation = true
+                            }
+                        },
                     )
                 }
 
@@ -230,6 +248,56 @@ fun BikeScreen(
 
     }
 
+    if (showStopConfirmation) {
+        StopConfirmationSheet(
+            onDismiss = { showStopConfirmation = false },
+            onConfirm = {
+                showStopConfirmation = false
+                buttonClickCallbacks.onStop()
+            },
+        )
+    }
+
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StopConfirmationSheet(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    ModalBottomSheetMMD(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetMMDState(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(text = "End ride?", fontSize = 22.sp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                OutlinedButtonMMD(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Cancel")
+                }
+                ButtonMMD(
+                    onClick = onConfirm,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("End Ride")
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -268,6 +336,7 @@ private fun Controls(
     iconSize: Dp = 74.dp,
     activityState: ActivityState,
     buttonClickCallbacks: ButtonClickCallbacks,
+    onStopRequested: () -> Unit,
 ) {
     Box(
         modifier = modifier
@@ -316,7 +385,7 @@ private fun Controls(
 
 
             IconButton(
-                onClick = { buttonClickCallbacks.onStop() },
+                onClick = onStopRequested,
                 modifier = Modifier
                     .size(iconSize)
                     .fillMaxSize(),

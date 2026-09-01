@@ -6,9 +6,14 @@ import android.location.Location
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.example.e_inkfitness.core.sensor.AltitudeCallback
 import com.example.e_inkfitness.core.sensor.AltitudeProvider
@@ -20,13 +25,20 @@ import com.example.e_inkfitness.feature.bike.ActivityState
 import com.example.e_inkfitness.feature.bike.BikeScreen
 import com.example.e_inkfitness.feature.bike.BikeViewModel
 import com.example.e_inkfitness.feature.bike.ButtonClickCallbacks
+import com.example.e_inkfitness.feature.settings.SettingsScreen
+import com.example.e_inkfitness.feature.settings.SettingsViewModel
 import com.mudita.mmd.ThemeMMD
+
+private enum class Screen {
+    BIKE, SETTINGS
+}
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var locationProvider: GpsLocationProvider
     private lateinit var altitudeProvider: AltitudeProvider
     private val bikeViewModel by viewModels<BikeViewModel>()
+    private val settingsViewModel by viewModels<SettingsViewModel>()
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -59,26 +71,51 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ThemeMMD {
-                BikeScreen(
-                    bikeViewModel.uiState,
-                    object : ButtonClickCallbacks {
-                        override fun onPause() {
-                            onPauseClicked()
-                        }
+                var screen by remember { mutableStateOf(Screen.BIKE) }
 
-                        override fun onResume() {
-                            onResumeClicked()
-                        }
+                BackHandler(enabled = screen == Screen.SETTINGS) {
+                    screen = Screen.BIKE
+                    bikeViewModel.refreshUser()
+                }
 
-                        override fun onStop() {
-                            onStopClicked()
-                        }
+                when (screen) {
+                    Screen.BIKE -> {
+                        BikeScreen(
+                            bikeViewModel.uiState,
+                            object : ButtonClickCallbacks {
+                                override fun onPause() {
+                                    onPauseClicked()
+                                }
 
-                        override fun onSettings() {
-                            // settings screen not yet implemented
-                        }
+                                override fun onResume() {
+                                    onResumeClicked()
+                                }
+
+                                override fun onStop() {
+                                    onStopClicked()
+                                }
+
+                                override fun onSettings() {
+                                    settingsViewModel.refresh()
+                                    screen = Screen.SETTINGS
+                                }
+                            }
+                        )
                     }
-                )
+
+                    Screen.SETTINGS -> {
+                        SettingsScreen(
+                            uiState = settingsViewModel.uiState,
+                            onBack = {
+                                screen = Screen.BIKE
+                                bikeViewModel.refreshUser()
+                            },
+                            onUnitsChanged = settingsViewModel::onUnitsChanged,
+                            onWeightChanged = settingsViewModel::onWeightChanged,
+                            onDeleteRide = settingsViewModel::onDeleteRide,
+                        )
+                    }
+                }
             }
         }
 

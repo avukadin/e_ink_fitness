@@ -18,6 +18,13 @@ object UnitConversion {
         }
     }
 
+    fun convertWeightToKg(weight: Float, units: Units): Float {
+        return when (units) {
+            Units.METRIC -> weight
+            Units.IMPERIAL -> weight / 2.20462f
+        }
+    }
+
     fun convertSpeed(speedMs: Float, units: Units): Float {
         return when (units) {
             Units.METRIC -> speedMs * 3.6f       // km/h

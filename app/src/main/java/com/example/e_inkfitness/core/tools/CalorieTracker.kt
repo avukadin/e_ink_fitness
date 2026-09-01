@@ -5,7 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 
-class CalorieTracker(private val weightKg: Float) {
+class CalorieTracker(private var weightKg: Float) {
 
     private var totalCalories = 0f
     private var caloriesToOffset = 0f
@@ -70,6 +70,10 @@ class CalorieTracker(private val weightKg: Float) {
     fun reset() {
         totalCalories = 0f
         caloriesToOffset = 0f
+    }
+
+    fun updateWeight(weightKg: Float) {
+        this.weightKg = weightKg
     }
 
     companion object {

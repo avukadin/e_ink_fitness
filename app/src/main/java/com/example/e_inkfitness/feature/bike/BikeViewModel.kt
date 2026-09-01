@@ -1,32 +1,39 @@
 package com.example.e_inkfitness.feature.bike
 
+import android.app.Application
 import android.location.Location
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
-import com.example.e_inkfitness.core.model.Units
-import com.example.e_inkfitness.core.model.User
+import androidx.lifecycle.AndroidViewModel
+import com.example.e_inkfitness.core.data.AppRepository
+import com.example.e_inkfitness.core.model.RideHistoryEntry
 import com.example.e_inkfitness.core.model.getNewBikeMetrics
 import com.example.e_inkfitness.core.sensor.AltitudeSample
 import com.example.e_inkfitness.core.sensor.GpsState
 import com.example.e_inkfitness.core.tools.ActivityTracker
 
-class BikeViewModel : ViewModel() {
+class BikeViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val defaultUser = User(Units.METRIC, 95.0f)
-    private val activityTracker = ActivityTracker(defaultUser.weightKG)
+    private val repository = AppRepository(application)
+    private val activityTracker = ActivityTracker(repository.loadUser().weightKG)
 
     var uiState by mutableStateOf(
         BikeUiState(
             metrics = getNewBikeMetrics(),
-            user = defaultUser,
+            user = repository.loadUser(),
             gpsState = GpsState.STOPPED,
             activityState = ActivityState.STOPPED
         )
 
     )
         private set
+
+    fun refreshUser() {
+        val user = repository.loadUser()
+        uiState = uiState.copy(user = user)
+        activityTracker.updateWeight(user.weightKG)
+    }
 
     fun onLocation(location: Location, gpsState: GpsState) {
         if (uiState.activityState != ActivityState.ACTIVE) {
@@ -67,6 +74,17 @@ class BikeViewModel : ViewModel() {
     }
 
     fun onStopClicked() {
+        if (uiState.activityState != ActivityState.STOPPED) {
+            repository.addRideHistoryEntry(
+                RideHistoryEntry(
+                    dateMillis = System.currentTimeMillis(),
+                    avgSpeedMs = uiState.metrics.avgRollingSpeed,
+                    durationSeconds = uiState.metrics.totalTime,
+                    calories = uiState.metrics.calories,
+                    distanceMeters = uiState.metrics.distance,
+                )
+            )
+        }
         uiState = uiState.copy(
             activityState = ActivityState.STOPPED,
             metrics = getNewBikeMetrics()

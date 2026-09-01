@@ -93,6 +93,10 @@ class ActivityTracker(weightKg: Float) {
         lastAltitudeSample = null
     }
 
+    fun updateWeight(weightKg: Float) {
+        calorieTracker.updateWeight(weightKg)
+    }
+
     companion object {
         private val MIN_MOVING_SPEED = UnitConversion.toMS(1.5f)
         private const val GAP_THRESHOLD = 10f // seconds
