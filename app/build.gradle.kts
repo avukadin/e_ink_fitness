@@ -57,6 +57,10 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        // Lets unit tests subclass framework classes such as Location
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {

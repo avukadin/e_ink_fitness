@@ -20,6 +20,10 @@ class ActivityTracker(weightKg: Float) {
         private set
 
     private var lastLocation: Location? = null
+
+    // Distance covered during rollingTime. Unlike the trip distance it excludes GPS gaps, so
+    // the two stay consistent when computing the average speed.
+    private var rollingDistance = 0f
     private val calorieTracker: CalorieTracker = CalorieTracker(weightKg)
     private val altitudeTracker: AltitudeTracker = AltitudeTracker()
     private var lastAltitudeSample: AltitudeSample? = null
@@ -51,9 +55,19 @@ class ActivityTracker(weightKg: Float) {
             )
         } else {
 
-            val distance = prevLocation.distanceTo(location) + bikeMetrics.distance
-            val effectiveSpeedMs = if (elapsedTime > GAP_THRESHOLD) {
-                prevLocation.distanceTo(location) / elapsedTime
+            val segmentDistance = prevLocation.distanceTo(location)
+            val isGap = elapsedTime > GAP_THRESHOLD
+
+            // A gap may hide stops and turns, so it counts towards the trip distance but not
+            // towards the average speed
+            var rollingTime = bikeMetrics.rollingTime
+            if (!isGap) {
+                rollingTime += elapsedTime
+                rollingDistance += segmentDistance
+            }
+
+            val effectiveSpeedMs = if (isGap) {
+                segmentDistance / elapsedTime
             } else {
                 location.speed
             }
@@ -61,10 +75,10 @@ class ActivityTracker(weightKg: Float) {
                 calorieTracker.cyclingCalories(elapsedTime, effectiveSpeedMs, altitudeDelta)
             bikeMetrics = BikeMetrics(
                 speed = location.speed,
-                distance = distance,
+                distance = segmentDistance + bikeMetrics.distance,
                 totalTime = elapsedTime + bikeMetrics.totalTime,
-                rollingTime = elapsedTime + bikeMetrics.rollingTime,
-                avgRollingSpeed = distance / (elapsedTime + bikeMetrics.rollingTime),
+                rollingTime = rollingTime,
+                avgRollingSpeed = if (rollingTime > 0f) rollingDistance / rollingTime else 0f,
                 calories = calories,
                 elevationGain = bikeMetrics.elevationGain,
             )
@@ -88,6 +102,7 @@ class ActivityTracker(weightKg: Float) {
 
     fun reset() {
         bikeMetrics = getNewBikeMetrics()
+        rollingDistance = 0f
         calorieTracker.reset()
         altitudeTracker.reset()
         lastAltitudeSample = null
@@ -98,7 +113,7 @@ class ActivityTracker(weightKg: Float) {
     }
 
     companion object {
-        private val MIN_MOVING_SPEED = UnitConversion.toMS(1.5f)
+        private val MIN_MOVING_SPEED = UnitConversion.toMS(3f)
         private const val GAP_THRESHOLD = 10f // seconds
     }
 }

@@ -20,9 +20,10 @@ class GpsLocationProvider(
     private val context: Context,
     private val callback: LocationCallback
 ) : LocationListener {
-    private val locationManager =
+    private val locationManager by lazy {
         context.getSystemService(Context.LOCATION_SERVICE)
                 as LocationManager
+    }
     var gpsState = GpsState.STOPPED
 
     var goodFixCount = 0;
@@ -71,11 +72,16 @@ class GpsLocationProvider(
     override fun onLocationChanged(location: Location) {
         if (location.hasAccuracy() && location.accuracy >= MAX_ACCURACY) {
             gpsState = GpsState.LOW_ACCURACY
-            goodFixCount = 0
-        } else {
-            gpsState = GpsState.ACTIVE
-            goodFixCount += 1
+            // Only the initial warm-up needs consecutive good fixes. Once warmed up, a poor fix
+            // is skipped and tracking continues with the next good one.
+            if (goodFixCount <= MIN_FIX_COUNT) {
+                goodFixCount = 0
+            }
+            return
         }
+
+        gpsState = GpsState.ACTIVE
+        goodFixCount += 1
 
         if (goodFixCount > MIN_FIX_COUNT) {
             callback.onLocation(location, gpsState)
