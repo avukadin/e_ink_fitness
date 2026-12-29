@@ -6,17 +6,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MonitorWeight
@@ -26,17 +27,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.e_inkfitness.core.model.RideHistoryEntry
@@ -49,6 +53,7 @@ import com.mudita.mmd.components.buttons.OutlinedButtonMMD
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.lazy.LazyColumnMMD
 import com.mudita.mmd.components.radio_button.RadioButtonMMD
+import com.mudita.mmd.components.text.TextMMD
 import com.mudita.mmd.components.text_field.TextFieldMMD
 import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
 import java.text.SimpleDateFormat
@@ -154,13 +159,15 @@ private fun SettingsMainScreen(
     }
 }
 
+private val SettingsRowPadding = 20.dp
+private val SettingsDividerThickness = 1.dp
 private val SettingsRowDividerInset = 92.dp
 
 @Composable
-private fun SettingsRowDivider() {
+private fun SettingsRowDivider(startInset: Dp = SettingsRowDividerInset) {
     HorizontalDividerMMD(
-        modifier = Modifier.padding(start = SettingsRowDividerInset),
-        thickness = 1.dp,
+        modifier = Modifier.padding(start = startInset),
+        thickness = SettingsDividerThickness,
         color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
     )
 }
@@ -175,7 +182,7 @@ private fun SettingsScaffold(
     Scaffold(
         topBar = {
             TopAppBarMMD(
-                title = { Text(title, fontWeight = FontWeight.Bold) },
+                title = { TextMMD(title, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -195,9 +202,9 @@ private fun SettingsScaffold(
 
 @Composable
 private fun SettingsListRow(
-    icon: ImageVector,
     title: String,
     subtitle: String,
+    icon: ImageVector? = null,
     onClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {
         Icon(
@@ -211,37 +218,39 @@ private fun SettingsListRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = onClick != null) { onClick?.invoke() }
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+            .padding(horizontal = SettingsRowPadding, vertical = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .border(
-                    width = 1.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(16.dp),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-            )
+        if (icon != null) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .border(
+                        width = 1.5.dp,
+                        color = MaterialTheme.colorScheme.outline,
+                        shape = RoundedCornerShape(16.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
         }
 
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 16.dp),
+                .padding(start = if (icon != null) 16.dp else 0.dp),
         ) {
-            Text(
+            TextMMD(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(
+            TextMMD(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -280,7 +289,7 @@ private fun WeightScreen(
                         }
                     }
                 },
-                label = { Text("Weight ($unitLabel)", style = MaterialTheme.typography.titleMedium) },
+                label = { TextMMD("Weight ($unitLabel)", style = MaterialTheme.typography.titleMedium) },
                 textStyle = MaterialTheme.typography.headlineMedium,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -330,7 +339,7 @@ private fun UnitsOption(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButtonMMD(selected = selected, onClick = onClick)
-        Text(
+        TextMMD(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(start = 12.dp),
@@ -350,24 +359,17 @@ private fun RideHistoryScreen(
 
     SettingsScaffold(title = "Ride History", onBack = onBack) {
         if (rideHistory.isEmpty()) {
-            Text(
+            TextMMD(
                 text = "No rides yet",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(20.dp),
             )
         } else {
-            LazyColumnMMD(modifier = Modifier.fillMaxWidth()) {
-                itemsIndexed(rideHistory, key = { _, entry -> entry.dateMillis }) { index, entry ->
-                    RideHistoryRow(
-                        entry = entry,
-                        units = units,
-                        onDeleteRequested = { rideToDelete = entry },
-                    )
-                    if (index != rideHistory.lastIndex) {
-                        SettingsRowDivider()
-                    }
-                }
-            }
+            RideHistoryList(
+                rideHistory = rideHistory,
+                units = units,
+                onDeleteRequested = { rideToDelete = it },
+            )
         }
     }
 
@@ -380,6 +382,69 @@ private fun RideHistoryScreen(
             },
         )
     }
+}
+
+@Composable
+private fun RideHistoryList(
+    rideHistory: List<RideHistoryEntry>,
+    units: Units,
+    onDeleteRequested: (RideHistoryEntry) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val scrollStep by remember {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            fullRowsPerPage(
+                viewportHeight = layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset,
+                rowHeights = layoutInfo.visibleItemsInfo.map { it.size },
+            )
+        }
+    }
+
+    // Blank space after the last row lets the last page start at the top of a row. Otherwise its
+    // first row would be cut off, and swiping back up would skip it.
+    val lastPagePadding by remember {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            val tallestRow = layoutInfo.visibleItemsInfo.maxOfOrNull { it.size } ?: 0
+            val viewportHeight = layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset
+            (viewportHeight - scrollStep * tallestRow).coerceAtLeast(0)
+        }
+    }
+    // The last row has no divider, so it is slightly shorter than the others
+    val bottomPadding = with(LocalDensity.current) { lastPagePadding.toDp() } + SettingsDividerThickness
+
+    // LazyColumnMMD jumps scrollStep rows per swipe. Its swipe handler keeps the first
+    // scrollStep it was given, so the list has to be recreated when the step changes.
+    key(scrollStep) {
+        LazyColumnMMD(
+            modifier = Modifier.fillMaxWidth(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = bottomPadding),
+            scrollStep = scrollStep,
+        ) {
+            itemsIndexed(rideHistory, key = { _, entry -> entry.dateMillis }) { index, entry ->
+                RideHistoryRow(
+                    entry = entry,
+                    units = units,
+                    onDeleteRequested = { onDeleteRequested(entry) },
+                )
+                if (index != rideHistory.lastIndex) {
+                    SettingsRowDivider(startInset = SettingsRowPadding)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * How many whole rows fit on screen. Scrolling by this many never skips a row that was only
+ * partly visible.
+ */
+internal fun fullRowsPerPage(viewportHeight: Int, rowHeights: List<Int>): Int {
+    val tallestRow = rowHeights.maxOrNull() ?: 0
+    if (tallestRow <= 0) return 1
+    return (viewportHeight / tallestRow).coerceAtLeast(1)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -398,7 +463,7 @@ private fun DeleteRideConfirmationSheet(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = "Delete this ride?", fontSize = 28.sp)
+            TextMMD(text = "Delete this ride?", fontSize = 28.sp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -409,13 +474,13 @@ private fun DeleteRideConfirmationSheet(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Cancel")
+                    TextMMD("Cancel")
                 }
                 ButtonMMD(
                     onClick = onConfirm,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Delete")
+                    TextMMD("Delete")
                 }
             }
         }
@@ -456,7 +521,6 @@ private fun RideHistoryRow(
     val durationLine = "${formatRideDuration(entry.durationSeconds)} · ${entry.calories.toInt()} cal"
 
     SettingsListRow(
-        icon = Icons.AutoMirrored.Outlined.DirectionsBike,
         title = dateText,
         subtitle = "$distanceLine\n$durationLine",
         trailing = {
